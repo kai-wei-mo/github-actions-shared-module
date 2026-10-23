@@ -1,0 +1,63 @@
+name: GitHub Actions Debug
+description: Prints helpful, non-sensitive runner and workflow context for debugging Actions.
+
+inputs:
+  extra:
+    description: Optional extra message to print
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Debug context
+      shell: bash
+      env:
+        EXTRA: ${{ inputs.extra }}
+      run: |
+        set -euo pipefail
+
+        echo "=== runner ==="
+        echo "name:          ${RUNNER_NAME:-}"
+        echo "os:            ${RUNNER_OS:-}"
+        echo "arch:          ${RUNNER_ARCH:-}"
+        echo "environment:   ${RUNNER_ENVIRONMENT:-}"
+        echo "temp:          ${RUNNER_TEMP:-}"
+        echo "tool_cache:    ${RUNNER_TOOL_CACHE:-}"
+        echo "workspace:     ${RUNNER_WORKSPACE:-}"
+
+        echo
+        echo "=== github (non-sensitive) ==="
+        echo "action:              ${GITHUB_ACTION:-}"
+        echo "actor:               ${GITHUB_ACTOR:-}"
+        echo "event_name:          ${GITHUB_EVENT_NAME:-}"
+        echo "job:                 ${GITHUB_JOB:-}"
+        echo "ref:                 ${GITHUB_REF:-}"
+        echo "ref_name:            ${GITHUB_REF_NAME:-}"
+        echo "ref_type:            ${GITHUB_REF_TYPE:-}"
+        echo "repository:          ${GITHUB_REPOSITORY:-}"
+        echo "repository_owner:    ${GITHUB_REPOSITORY_OWNER:-}"
+        echo "run_id:              ${GITHUB_RUN_ID:-}"
+        echo "run_number:          ${GITHUB_RUN_NUMBER:-}"
+        echo "run_attempt:         ${GITHUB_RUN_ATTEMPT:-}"
+        echo "server_url:          ${GITHUB_SERVER_URL:-}"
+        echo "sha:                 ${GITHUB_SHA:-}"
+        echo "workflow:            ${GITHUB_WORKFLOW:-}"
+        echo "workflow_ref:        ${GITHUB_WORKFLOW_REF:-}"
+        echo "workspace:           ${GITHUB_WORKSPACE:-}"
+        echo "base_ref:            ${GITHUB_BASE_REF:-}"
+        echo "head_ref:            ${GITHUB_HEAD_REF:-}"
+
+        echo
+        echo "=== environment ==="
+        echo "CI:                  ${CI:-}"
+        echo "shell:               ${SHELL:-}"
+        echo "pwd:                 $(pwd)"
+        echo "uname:               $(uname -a)"
+        echo "date_utc:            $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+        if [[ -n "${EXTRA}" ]]; then
+          echo
+          echo "=== extra ==="
+          echo "${EXTRA}"
+        fi
