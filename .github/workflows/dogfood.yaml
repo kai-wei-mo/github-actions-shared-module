@@ -1,0 +1,44 @@
+name: Dogfood
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dogfood-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  github-actions-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Debug
+        uses: ./github-actions-debug
+        with:
+          extra: dogfood workflow
+
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+
+      - name: Format Python
+        uses: ./python-format
+        with:
+          path: python-format
+          make-commit: ${{ github.event_name == 'pull_request' }}
+
+      - name: Format Terraform
+        uses: ./terraform-format
+        with:
+          path: terraform-format
+          make-commit: ${{ github.event_name == 'pull_request' }}

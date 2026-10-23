@@ -1,0 +1,63 @@
+name: Python Format
+description: Format Python with Black and commit any changes back to the PR branch.
+
+inputs:
+  path:
+    description: Path(s) to format (passed to black)
+    required: false
+    default: "."
+  python-version:
+    description: Python version for setup-python
+    required: false
+    default: "3.12"
+  black-version:
+    description: Black package version pin (empty = latest)
+    required: false
+    default: ""
+  make-commit:
+    description: Whether to commit formatting changes
+    required: false
+    default: "true"
+  commit-message:
+    description: Commit message when formatting changes files
+    required: false
+    default: "style: apply black"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install Black
+      shell: bash
+      env:
+        BLACK_VERSION: ${{ inputs.black-version }}
+      run: |
+        set -euo pipefail
+        if [[ -n "${BLACK_VERSION}" ]]; then
+          pip install "black==${BLACK_VERSION}"
+        else
+          pip install black
+        fi
+        black --version
+
+    - name: Run Black
+      shell: bash
+      env:
+        BLACK_PATH: ${{ inputs.path }}
+      run: |
+        set -euo pipefail
+        # shellcheck disable=SC2086
+        black ${BLACK_PATH}
+
+    - name: Commit formatting changes
+      if: inputs.make-commit == 'true'
+      uses: stefanzweifel/git-auto-commit-action@v5
+      with:
+        commit_message: ${{ inputs.commit-message }}
+        file_pattern: ${{ inputs.path }}
+        commit_user_name: github-actions[bot]
+        commit_user_email: 41898282+github-actions[bot]@users.noreply.github.com
