@@ -1,0 +1,9 @@
+name: Hello World
+description: Prints hello-world. Useful as a smoke test for importing shared actions.
+
+runs:
+  using: composite
+  steps:
+    - name: Hello World
+      shell: bash
+      run: echo "hello-world"
