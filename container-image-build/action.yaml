@@ -1,0 +1,150 @@
+name: Container Image Build
+description: |
+  Build a container image with the runner's rootless BuildKit and push it to Harbor.
+  Pull requests build and do not push. A push happens only for a git tag whose
+  commit is on the release branch (main). Tag v1.2.3 publishes 1.2.3 and sha-<commit>.
+
+inputs:
+  registry:
+    description: Registry host, no scheme
+    required: false
+    default: harbor.home.chaewon.io
+  project:
+    description: Harbor project
+    required: false
+    default: kaiweimo
+  image:
+    description: Repository name inside the project. Defaults to the GitHub repository name.
+    required: false
+    default: ""
+  context:
+    description: Build context directory, relative to the step working directory
+    required: false
+    default: "."
+  file:
+    description: Dockerfile path, relative to the step working directory. Defaults to <context>/Dockerfile.
+    required: false
+    default: ""
+  target:
+    description: Dockerfile target stage
+    required: false
+    default: ""
+  build-args:
+    description: Dockerfile build-args, one KEY=VALUE per line
+    required: false
+    default: ""
+  labels:
+    description: Extra OCI image labels, one KEY=VALUE per line
+    required: false
+    default: ""
+  platforms:
+    description: |
+      Comma-separated platforms, for example linux/amd64,linux/arm64.
+      The BuildKit worker must be able to produce each platform.
+    required: false
+    default: linux/amd64
+  tags:
+    description: |
+      Extra image tags, one per line, without the registry or project.
+      Automatic tags are still applied: sha-<commit>, a branch name on a
+      non-pull-request branch build, and a git tag with one leading v removed
+      (v1.2.3 becomes 1.2.3). A + in a tag is published as -. An extra tag that
+      matches an automatic tag, including a leading v, is skipped.
+    required: false
+    default: ""
+  push:
+    description: |
+      auto pushes only for a git tag whose commit is on release-branch.
+      true always pushes. false builds only.
+    required: false
+    default: auto
+  release-branch:
+    description: |
+      Branch a git tag must be contained in before auto will push.
+      After a squash merge, tag the squash commit on this branch.
+    required: false
+    default: main
+  overwrite:
+    description: |
+      Replace tags that already exist in the registry.
+      false fails the push when any tag being pushed is already present.
+      The registry build cache tag is updated either way.
+    required: false
+    default: "false"
+  cache:
+    description: |
+      Import and, when pushing, export a registry build cache at <image>:<cache-tag>.
+      BuildKit stores a manifest there that lists layer blobs. The next build
+      imports that manifest and reuses blobs whose cache keys still match.
+    required: false
+    default: "true"
+  cache-tag:
+    description: Tag used for the registry build cache
+    required: false
+    default: buildcache
+  username:
+    description: Harbor robot username, including the robot$ prefix (robot$project+name)
+    required: false
+    default: ""
+  password:
+    description: Harbor robot secret
+    required: false
+    default: ""
+  buildkit-host:
+    description: BuildKit address. Empty uses BUILDKIT_HOST, then tcp://127.0.0.1:1234.
+    required: false
+    default: ""
+  buildctl-version:
+    description: |
+      buildctl version. Keep this aligned with the BuildKit sidecar in
+      homelab-core-infra github-actions-runners. The version must have a
+      checksum pinned in build.sh, or the step fails.
+    required: false
+    default: "0.35.1"
+
+outputs:
+  image:
+    description: registry/project/image, no tag
+    value: ${{ steps.build.outputs.image }}
+  primary:
+    description: |
+      Full reference to deploy. Git tag, then branch name, then the first
+      extra tag, then sha-<commit>.
+    value: ${{ steps.build.outputs.primary }}
+  tags:
+    description: Comma-separated full image references
+    value: ${{ steps.build.outputs.tags }}
+  digest:
+    description: Image digest, sha256:...
+    value: ${{ steps.build.outputs.digest }}
+  pushed:
+    description: "true when the image was pushed"
+    value: ${{ steps.build.outputs.pushed }}
+
+runs:
+  using: composite
+  steps:
+    - name: Build and push
+      id: build
+      shell: bash
+      env:
+        REGISTRY: ${{ inputs.registry }}
+        PROJECT: ${{ inputs.project }}
+        IMAGE: ${{ inputs.image }}
+        CONTEXT: ${{ inputs.context }}
+        FILE: ${{ inputs.file }}
+        TARGET: ${{ inputs.target }}
+        BUILD_ARGS: ${{ inputs.build-args }}
+        LABELS: ${{ inputs.labels }}
+        PLATFORMS: ${{ inputs.platforms }}
+        TAGS: ${{ inputs.tags }}
+        PUSH: ${{ inputs.push }}
+        RELEASE_BRANCH: ${{ inputs.release-branch }}
+        CACHE: ${{ inputs.cache }}
+        CACHE_TAG: ${{ inputs.cache-tag }}
+        OVERWRITE: ${{ inputs.overwrite }}
+        REGISTRY_USERNAME: ${{ inputs.username }}
+        REGISTRY_PASSWORD: ${{ inputs.password }}
+        BUILDKIT_HOST_INPUT: ${{ inputs.buildkit-host }}
+        BUILDCTL_VERSION: ${{ inputs.buildctl-version }}
+      run: bash "${GITHUB_ACTION_PATH}/build.sh"

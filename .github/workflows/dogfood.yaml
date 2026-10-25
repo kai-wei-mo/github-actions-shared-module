@@ -42,3 +42,16 @@ jobs:
         with:
           path: terraform-format
           make-commit: ${{ github.event_name == 'pull_request' }}
+
+  container-image-build:
+    runs-on: homelab
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build scratch image
+        uses: ./container-image-build
+        with:
+          context: container-image-build
+          image: dogfood
+          push: "false"
